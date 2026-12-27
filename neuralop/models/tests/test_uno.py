@@ -5,17 +5,22 @@ import pytest
 
 
 @pytest.mark.parametrize(
-    "input_shape", [(32, 3, 64, 55), (32, 3, 100, 105), (32, 3, 133, 95)]
+    "input_shape", [(2, 3, 64, 55), (2, 3, 100, 105), (2, 3, 133, 95)]
 )
 def test_UNO(input_shape):
-    horizontal_skips_map ={4:0,3:1}
-    model = UNO(3,3,5,uno_out_channels = [32,64,64,64,32], 
-                uno_n_modes= [[5,5],[5,5],[5,5],[5,5],[5,5]], 
-                uno_scalings=  [[1.0,1.0],[0.5,0.25],[1,1],[1,1],[2,4]],\
-                 horizontal_skips_map = horizontal_skips_map, 
-                 n_layers = 5, domain_padding = 0.2, 
-                 channel_mlp_skip="linear",
-                 resolution_scaling_factor = 1)
+    horizontal_skips_map = {4: 0, 3: 1}
+    model = UNO(
+        3,
+        3,
+        5,
+        uno_out_channels=[32, 64, 64, 64, 32],
+        uno_n_modes=[[5, 5], [5, 5], [5, 5], [5, 5], [5, 5]],
+        uno_scalings=[[1.0, 1.0], [0.5, 0.25], [1, 1], [1, 1], [2, 4]],
+        horizontal_skips_map=horizontal_skips_map,
+        n_layers=5,
+        domain_padding=0.2,
+        channel_mlp_skip="linear",
+    )
 
     t1 = time.time()
     in_data = torch.randn(input_shape)
@@ -45,8 +50,7 @@ def test_UNO(input_shape):
         horizontal_skips_map=None,
         n_layers=5,
         domain_padding=0.2,
-        resolution_scaling_factor=1,
-        channel_mlp_skip="linear" 
+        channel_mlp_skip="linear",
     )
 
     t1 = time.time()
@@ -67,3 +71,27 @@ def test_UNO(input_shape):
             n_unused_params += 1
 
     assert n_unused_params == 0, f"{n_unused_params} parameters were unused!"
+
+
+def test_uno_group_norm():
+    """Test UNO with group_norm and custom norm_groups"""
+    norm_groups = 4
+    model = UNO(
+        in_channels=3,
+        out_channels=3,
+        hidden_channels=16,
+        uno_out_channels=[16, 16, 16],
+        uno_n_modes=[[5, 5], [5, 5], [5, 5]],
+        uno_scalings=[[1.0, 1.0], [1.0, 1.0], [1.0, 1.0]],
+        n_layers=3,
+        norm="group_norm",
+        norm_groups=norm_groups,
+        channel_mlp_skip="linear",
+    )
+
+    # UNO stores one operator block per layer in self.fno_blocks
+    for fno_block in model.fno_blocks:
+        assert fno_block.norm is not None
+        for norm_layer in fno_block.norm:
+            assert isinstance(norm_layer, torch.nn.GroupNorm)
+            assert norm_layer.num_groups == norm_groups

@@ -8,6 +8,7 @@ import numpy as np
 # the class will build, but no files will be loaded.
 try:
     import open3d as o3d
+
     o3d_warn = False
 except ModuleNotFoundError:
     o3d_warn = True
@@ -55,7 +56,7 @@ class MeshDataModule:
 
         if o3d_warn:
             print("Warning: you are attempting to run MeshDataModule without the required dependency open3d.")
-
+            raise ModuleNotFoundError()
         if isinstance(root_dir, str):
             root_dir = Path(root_dir)
 

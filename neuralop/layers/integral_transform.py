@@ -7,12 +7,13 @@ from .segment_csr import segment_csr
 
 
 class IntegralTransform(nn.Module):
-    """Integral Kernel Transform (GNO)
-    Computes one of the following:
-        (a) \int_{A(x)} k(x, y) dy
-        (b) \int_{A(x)} k(x, y) * f(y) dy
-        (c) \int_{A(x)} k(x, y, f(y)) dy
-        (d) \int_{A(x)} k(x, y, f(y)) * f(y) dy
+    """Integral Kernel Transform (GNO).
+    
+    It computes one of the following:
+        (a) \\int_{A(x)} k(x, y) dy
+        (b) \\int_{A(x)} k(x, y) * f(y) dy
+        (c) \\int_{A(x)} k(x, y, f(y)) dy
+        (d) \\int_{A(x)} k(x, y, f(y)) * f(y) dy
 
     x : Points for which the output is defined
 
@@ -32,34 +33,38 @@ class IntegralTransform(nn.Module):
 
     Parameters
     ----------
-    channel_mlp : torch.nn.Module, default None
+    channel_mlp : torch.nn.Module, optional
         MLP parametrizing the kernel k. Input dimension
         should be dim x + dim y or dim x + dim y + dim f.
         MLP should not be pointwise and should only operate across
         channels to preserve the discretization-invariance of the 
-        kernel integral.
-    channel_mlp_layers : list, default None
+        kernel integral, by default None
+    channel_mlp_layers : list, optional
         List of layers sizes speficing a MLP which
         parametrizes the kernel k. The MLP will be
-        instansiated by the LinearChannelMLP class
-    channel_mlp_non_linearity : callable, default torch.nn.functional.gelu
+        instansiated by the LinearChannelMLP class, by default None
+    channel_mlp_non_linearity : callable, optional
         Non-linear function used to be used by the
-        LinearChannelMLP class. Only used if channel_mlp_layers is
-        given and channel_mlp is None
-    transform_type : str, default 'linear'
-        Which integral transform to compute. The mapping is:
+        LinearChannelMLP class, by default F.gelu. Only used if channel_mlp_layers is
+        given and channel_mlp is None, by default torch.nn.functional.gelu
+    transform_type : str, optional
+        Which integral transform to compute. Options: 'linear_kernelonly', 'linear', 'nonlinear_kernelonly', 'nonlinear'.
+        The mapping is:
         'linear_kernelonly' -> (a)
         'linear' -> (b)
         'nonlinear_kernelonly' -> (c)
         'nonlinear' -> (d)
         If the input f is not given then (a) is computed
-        by default independently of this parameter.
-    use_torch_scatter : bool, default 'True'
-        Whether to use torch_scatter's implementation of 
-        segment_csr or our native PyTorch version. torch_scatter 
-        should be installed by default, but there are known versioning
-        issues on some linux builds of CPU-only PyTorch. Try setting
-        to False if you experience an error from torch_scatter.
+        by default independently of this parameter, by default 'linear'
+    use_torch_scatter : bool, optional
+        Whether to use torch-scatter to perform grouped reductions in the IntegralTransform. 
+        If False, uses native Python reduction in neuralop.layers.segment_csr, by default True
+
+        .. warning:: 
+
+            torch-scatter is an optional dependency that conflicts with the newest versions of PyTorch,
+            so you must handle the conflict explicitly in your environment. See :ref:`torch_scatter_dependency` 
+            for more information. 
     """
 
     def __init__(
@@ -68,15 +73,17 @@ class IntegralTransform(nn.Module):
         channel_mlp_layers=None,
         channel_mlp_non_linearity=F.gelu,
         transform_type="linear",
+        weighting_fn=None,
+        reduction="sum",
         use_torch_scatter=True,
     ):
         super().__init__()
 
         assert channel_mlp is not None or channel_mlp_layers is not None
 
+        self.reduction = reduction
         self.transform_type = transform_type
         self.use_torch_scatter = use_torch_scatter
-
         if (
             self.transform_type != "linear_kernelonly"
             and self.transform_type != "linear"
@@ -89,23 +96,23 @@ class IntegralTransform(nn.Module):
             )
 
         if channel_mlp is None:
-            self.channel_mlp = LinearChannelMLP(layers=channel_mlp_layers, non_linearity=channel_mlp_non_linearity)
+            self.channel_mlp = LinearChannelMLP(
+                layers=channel_mlp_layers, non_linearity=channel_mlp_non_linearity
+            )
         else:
             self.channel_mlp = channel_mlp
-            
 
-    """"
-    
-
-    Assumes x=y if not specified
-    Integral is taken w.r.t. the neighbors
-    If no weights are given, a Monte-Carlo approximation is made
-    NOTE: For transforms of type 0 or 2, out channels must be
-    the same as the channels of f
-    """
+        self.weighting_fn = weighting_fn
 
     def forward(self, y, neighbors, x=None, f_y=None, weights=None):
-        """Compute a kernel integral transform
+        """Compute a kernel integral transform. Assumes x=y if not specified.
+
+        Integral is taken w.r.t. the neighbors.
+
+        If no weights are given, a Monte-Carlo approximation is made.
+
+        .. note :: For transforms of type 0 or 2, out channels must be
+            the same as the channels of f
 
         Parameters
         ----------
@@ -115,7 +122,7 @@ class IntegralTransform(nn.Module):
             If batched, these must remain constant
             over the whole batch so no batch dim is needed.
         neighbors : dict
-            The sets A(x) given in CRS format. The
+            The sets :math:`A(x)` given in CRS format. The
             dict must contain the keys "neighbors_index"
             and "neighbors_row_splits." For descriptions
             of the two, see NeighborSearch.
@@ -136,10 +143,10 @@ class IntegralTransform(nn.Module):
             suppose d1=1 and let y_1 < y_2 < ... < y_{n+1}
             be some points. Then, for a Riemann sum,
             the weights are y_{j+1} - y_j. If None,
-            1/|A(x)| is used.
+            :math:`1/|A(x)|` is used.
 
-        Output
-        ----------
+        Returns
+        -------
         out_features : torch.Tensor of shape [batch, m, d4] or [m, d4]
             Output function given on the points x.
             d4 is the output size of the kernel k.
@@ -184,25 +191,37 @@ class IntegralTransform(nn.Module):
         rep_features = self.channel_mlp(agg_features)
 
         if f_y is not None and self.transform_type != "nonlinear_kernelonly":
-            rep_features = rep_features * in_features
+            # if we have a batch of outputs (3d incl. batch dim) and unbatched inputs,
+            # create an identical batch dim in rep_features
+            if rep_features.ndim == 2 and batched:
+                rep_features = rep_features.unsqueeze(0).repeat([batch_size] + [1] * rep_features.ndim)
+            rep_features.mul_(in_features)
 
-        if weights is not None:
-            assert weights.ndim == 1, "Weights must be of dimension 1 in all cases"
-            nbr_weights = weights[neighbors["neighbors_index"]]
-            # repeat weights along batch dim if batched
-            if batched:
-                nbr_weights = nbr_weights.repeat(
-                    [batch_size] + [1] * nbr_weights.ndim
-                )
-            rep_features = nbr_weights * rep_features
-            reduction = "sum"
+        # Weight neighbors in each neighborhood, first according to the neighbor search (mollified GNO)
+        # and second according to individually-provided weights.
+        nbr_weights = neighbors.get("weights")
+        if nbr_weights is None:
+            nbr_weights = weights
+        if nbr_weights is None and self.weighting_fn is not None:
+            raise KeyError("if a weighting function is provided, your neighborhoods must contain weights.")
+        if nbr_weights is not None:
+            nbr_weights = nbr_weights.unsqueeze(-1).unsqueeze(0)
+            if self.weighting_fn is not None:
+                nbr_weights = self.weighting_fn(nbr_weights)
+            rep_features.mul_(nbr_weights)
+            reduction = "sum"  # Force sum reduction for weighted GNO layers
+
         else:
-            reduction = "mean"
+            reduction = self.reduction
 
         splits = neighbors["neighbors_row_splits"]
         if batched:
-            splits = splits.repeat([batch_size] + [1] * splits.ndim)
+            splits = splits.unsqueeze(0).repeat([batch_size] + [1] * (splits.ndim))
 
-        out_features = segment_csr(rep_features, splits, reduce=reduction, use_scatter=self.use_torch_scatter)
-
+        out_features = segment_csr(
+            rep_features,
+            splits,
+            reduction=reduction,
+            use_scatter=self.use_torch_scatter,
+        )
         return out_features

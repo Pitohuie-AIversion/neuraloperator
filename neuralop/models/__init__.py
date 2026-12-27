@@ -1,13 +1,16 @@
-from .fno import TFNO, TFNO1d, TFNO2d, TFNO3d
-from .fno import FNO, FNO1d, FNO2d, FNO3d
+from .fno import TFNO, FNO, ConditionalFNO
+
 # only import SFNO if torch_harmonics is built locally
 try:
     from .sfno import SFNO
     from .local_no import LocalNO
-except ModuleNotFoundError:
+except:
     pass
 from .uno import UNO
 from .uqno import UQNO
 from .fnogno import FNOGNO
 from .gino import GINO
+from .codano import CODANO
+from .rno import RNO
+from .otno import OTNO
 from .base_model import get_model

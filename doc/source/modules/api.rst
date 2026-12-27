@@ -12,17 +12,20 @@ API reference
 
 .. _neuralop_models_ref:
 
+======
 Models
-=======
+======
 
 In :mod:`neuralop.models`, we provide neural operator models you can directly use on your applications.
 
+.. _fno_api:
+
 FNO
-----
+---
 
-We provide a general Fourier Neural Operator (TFNO) that supports most usecases.
+We provide a general Fourier Neural Operator (FNO) that supports most usecases.
 
-We have a generic interface that works for any dimension, which is inferred based on `n_modes`
+It works for any dimension, which is inferred based on `n_modes`
 (a tuple with the number of modes to keep in the Fourier domain for each dimension.)
 
 .. autosummary::
@@ -31,22 +34,12 @@ We have a generic interface that works for any dimension, which is inferred base
 
     FNO
 
-We also have dimension-specific classes:
-
-.. autosummary::
-    :toctree: generated
-    :template: class.rst
-
-    FNO1d
-    FNO2d
-    FNO3d
-
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-Tensorized FNO (TFNO)
-----------------------
+.. _tfno_api:
 
-N-D version: 
+Tensorized FNO (TFNO)
+---------------------
 
 .. autosummary::
     :toctree: generated
@@ -54,20 +47,12 @@ N-D version:
 
     TFNO
 
-Dimension-specific classes:
-
-.. autosummary::
-    :toctree: generated
-    :template: class.rst
-
-    TFNO1d
-    TFNO2d
-    TFNO3d
-
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
+.. _sfno_api:
+
 Spherical Fourier Neural Operators (SFNO)
---------------------------------------------
+-----------------------------------------
 
 .. autosummary::
     :toctree: generated
@@ -77,8 +62,10 @@ Spherical Fourier Neural Operators (SFNO)
 
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
+.. _gino_api:
+
 Geometry-Informed Neural Operators (GINO)
-------------------------------------------
+-----------------------------------------
 
 .. autosummary::
     :toctree: generated
@@ -88,8 +75,10 @@ Geometry-Informed Neural Operators (GINO)
 
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
+.. _local_no_api:
+
 Local Neural Operators (LocalNO)
---------------------------------------------
+--------------------------------
 
 .. autosummary::
     :toctree: generated
@@ -97,44 +86,147 @@ Local Neural Operators (LocalNO)
 
     LocalNO
 
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+.. _uno_api:
+
+U-shaped Neural Operators (U-NO)
+--------------------------------
+
+.. autosummary::
+    :toctree: generated
+    :template: class.rst
+
+    UNO
 
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-U-shaped Neural Operators (U-NO)
----------------------------------
+.. _rno_api:
+
+Recurrent Neural Operators (RNO)
+--------------------------------
+
+.. autosummary::
+    :toctree: generated
+    :template: class.rst
+
+    RNO
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+.. _otno_api:
+
+Optimal Transport Neural Operators (OTNO)
+-----------------------------------------
+
+.. autosummary::
+    :toctree: generated
+    :template: class.rst
+
+    OTNO
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+.. _uqno_api:
+
+Uncertainty Quantification Neural Operators (UQNO)
+--------------------------------------------------
 
 .. autosummary::
     :toctree: generated
     :template: class.rst
     
-    UNO
+    UQNO
 
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
+.. _fnogno_api:
+
+Fourier/Geometry Neural Operators (FNOGNO)
+------------------------------------------
+
+.. autosummary::
+    :toctree: generated
+    :template: class.rst
+    
+    FNOGNO
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+.. _codano_api:
+
+Codomain Attention Neural Operators (CODANO)
+--------------------------------------------
+
+.. autosummary::
+    :toctree: generated
+    :template: class.rst
+    
+    CODANO
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+.. raw:: html
+
+   <hr style="margin: 4em 0; border: none; border-top: 2px solid #e0e0e0;">
+
+.. _neuralop_layers_ref:
+
+======
 Layers
-=======
+======
 
 .. automodule:: neuralop.layers
     :no-members:
     :no-inherited-members:
 
-.. _neuralop_layers_ref:
 
 
 In addition to the full architectures, we also provide 
 in :mod:`neuralop.layers` building blocks,
 in the form of PyTorch layers, that you can use to build your own models:
 
-Neural operator layers
-------------------------
+.. _fno_blocks_api:
 
-**Spectral convolutions** (in Fourier domain):
+FNO Blocks
+----------
 
-.. automodule:: neuralop.layers.spectral_convolution
+.. automodule:: neuralop.layers.fno_block
     :no-members:
     :no-inherited-members:
 
-General SpectralConv layer:
+.. autosummary::
+    :toctree: generated
+    :template: class.rst
+
+    FNOBlocks
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+.. _rno_block_api:
+
+RNO Blocks
+----------
+
+.. automodule:: neuralop.layers.rno_block
+    :no-members:
+    :no-inherited-members:
+
+.. autosummary::
+    :toctree: generated
+    :template: class.rst
+
+    RNOBlock
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+.. _spectral_conv_api:
+
+Fourier Convolutions
+--------------------
+.. automodule:: neuralop.layers.spectral_convolution
+    :no-members:
+    :no-inherited-members:
 
 .. autosummary::
     :toctree: generated
@@ -142,19 +234,12 @@ General SpectralConv layer:
 
     SpectralConv
 
-Dimension-specific versions: 
-
-.. autosummary::
-    :toctree: generated
-    :template: class.rst
-
-    SpectralConv1d
-    SpectralConv2d
-    SpectralConv3d
-
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-**Spherical convolutions**: (using Spherical Harmonics)
+.. _spherical_conv_api:
+
+Spherical Convolutions
+----------------------
 
 .. automodule:: neuralop.layers.spherical_convolution
     :no-members:
@@ -168,9 +253,11 @@ Dimension-specific versions:
 
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-To support geometry-informed (GINO) models, we also offer the ability to integrate kernels in the spatial domain, which we formulate as mappings between arbitrary coordinate meshes.
 
-**Graph convolutions and kernel integration**:
+.. _gno_api:
+
+Graph convolutions and kernel integration
+-----------------------------------------
 
 .. automodule:: neuralop.layers.gno_block
     :no-members:
@@ -196,9 +283,26 @@ To support geometry-informed (GINO) models, we also offer the ability to integra
 
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-We also provide additional layers that implement standard deep learning architectures as neural operators.
+.. _local_no_blocks_api:
 
-**Local Integral/Differential Convolutions**
+Local NO Blocks
+---------------
+.. automodule:: neuralop.layers.local_no_block
+    :no-members:
+    :no-inherited-members:
+
+.. autosummary::
+    :toctree: generated
+    :template: class.rst
+
+    LocalNOBlocks
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+.. _diff_conv_api:
+
+Local Integral/Differential Convolutions
+----------------------------------------
 
 .. automodule:: neuralop.layers.differential_conv
     :no-members:
@@ -210,7 +314,12 @@ We also provide additional layers that implement standard deep learning architec
 
     FiniteDifferenceConvolution
 
-**Discrete-Continuous (DISCO) Convolutions**
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+.. _disco_conv_api:
+
+Discrete-Continuous (DISCO) Convolutions
+----------------------------------------
 
 .. automodule:: neuralop.layers.discrete_continuous_convolution
     :no-members:
@@ -225,20 +334,10 @@ We also provide additional layers that implement standard deep learning architec
     EquidistantDiscreteContinuousConv2d
     EquidistantDiscreteContinuousConvTranspose2d
 
-**Local NO Blocks**
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-.. automodule:: neuralop.layers.local_no_block
-    :no-members:
-    :no-inherited-members:
-
-.. autosummary::
-    :toctree: generated
-    :template: class.rst
-
-    LocalNOBlocks
-
-**Codomain Attention (Transformer) Blocks**
-
+Codomain Attention (Transformer) Blocks
+---------------------------------------
 .. automodule:: neuralop.layers.coda_layer
     :no-members:
     :no-inherited-members:
@@ -249,9 +348,25 @@ We also provide additional layers that implement standard deep learning architec
 
     CODALayer
 
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+Channel MLP
+-----------
+
+.. automodule:: neuralop.layers.channel_mlp
+    :no-members:
+    :no-inherited-members:
+
+.. autosummary::
+    :toctree: generated
+    :template: class.rst
+
+    ChannelMLP
+
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-**Embeddings**
+Embeddings
+----------
 
 Apply positional embeddings as additional channels on a function:
 
@@ -269,7 +384,8 @@ Apply positional embeddings as additional channels on a function:
 
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-**Neighbor search**
+Neighbor search
+---------------
 
 Find neighborhoods on arbitrary coordinate meshes:
 
@@ -291,23 +407,8 @@ Find neighborhoods on arbitrary coordinate meshes:
 
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-Other resolution-invariant operations
--------------------------------------
-
-Positional embedding layers:
-
-.. automodule:: neuralop.layers.embeddings
-    :no-members:
-    :no-inherited-members:
-
-.. autosummary::
-    :toctree: generated
-    :template: class.rst
-
-    GridEmbeddingND
-    SinusoidalEmbedding
-
-Automatically apply resolution dependent domain padding: 
+Domain Padding
+--------------
 
 .. automodule:: neuralop.layers.padding
     :no-members:
@@ -321,15 +422,12 @@ Automatically apply resolution dependent domain padding:
 
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
+Skip Connections
+----------------
+
 .. automodule:: neuralop.layers.skip_connections
     :no-members:
     :no-inherited-members:
-
-.. autosummary::
-    :toctree: generated
-    :template: class.rst
-
-    SoftGating
 
 .. autosummary::
     :toctree: generated
@@ -339,9 +437,46 @@ Automatically apply resolution dependent domain padding:
 
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
+Normalization Layers
+--------------------
 
+.. automodule:: neuralop.layers.normalization_layers
+    :no-members:
+    :no-inherited-members:
+
+.. autosummary::
+    :toctree: generated
+    :template: class.rst
+
+    AdaIN
+    InstanceNorm
+    BatchNorm
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+Complex-value Support
+---------------------
+
+.. automodule:: neuralop.layers.complex
+    :no-members:
+    :no-inherited-members:
+
+.. autosummary::
+    :toctree: generated
+    :template: class.rst
+
+    ComplexValued
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+.. raw:: html
+
+   <hr style="margin: 4em 0; border: none; border-top: 2px solid #e0e0e0;">
+
+
+=================
 Model Dispatching
-===================
+=================
 We provide a utility function to create model instances from a configuration.
 It has the advantage of doing some checks on the parameters it receives.
 
@@ -358,8 +493,13 @@ It has the advantage of doing some checks on the parameters it receives.
 
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
+.. raw:: html
+
+   <hr style="margin: 4em 0; border: none; border-top: 2px solid #e0e0e0;">
+
+========
 Training
-=========
+========
 We provide functionality that automates the boilerplate code associated with 
 training a machine learning model to minimize a loss function on a dataset:
 
@@ -376,7 +516,71 @@ training a machine learning model to minimize a loss function on a dataset:
 
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-.. automodule:: neuralop.losses
+Optimizers
+----------
+
+.. automodule:: neuralop.training.tensorgrad
+    :no-members:
+    :no-inherited-members:
+
+.. autosummary::
+    :toctree: generated
+    :template: class.rst
+
+    TensorGRaD
+    TensorGRaDProjector
+    UnstructuredSparseProjector
+
+.. autosummary::
+    :toctree: generated
+    :template: function.rst
+
+    fno_tensorgrad_param_groups
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+Training Utilities
+------------------
+
+.. automodule:: neuralop.training.torch_setup
+    :no-members:
+    :no-inherited-members:
+
+.. autosummary::
+    :toctree: generated
+    :template: function.rst
+
+    setup
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+Multi-Grid Patching
+-------------------
+
+.. automodule:: neuralop.training.patching
+    :no-members:
+    :no-inherited-members:
+
+.. autosummary::
+    :toctree: generated
+    :template: class.rst
+
+    MultigridPatching2D
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+.. raw:: html
+
+   <hr style="margin: 4em 0; border: none; border-top: 2px solid #e0e0e0;">
+
+==============
+Loss Functions
+==============
+
+Data Losses
+-----------
+
+.. automodule:: neuralop.losses.data_losses
     :no-members:
     :no-inherited-members:
 
@@ -386,14 +590,107 @@ training a machine learning model to minimize a loss function on a dataset:
 
     LpLoss
     H1Loss
+    HdivLoss
+    PointwiseQuantileLoss
+    MSELoss
 
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
+Equation Losses
+---------------
+
+Physics-informed loss functions:
+
+.. automodule:: neuralop.losses.equation_losses
+    :no-members:
+    :no-inherited-members:
+
+.. autosummary::
+    :toctree: generated
+    :template: class.rst
+
+    BurgersEqnLoss
+    ICLoss
+    PoissonInteriorLoss
+    PoissonBoundaryLoss
+    PoissonEqnLoss
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+Meta Losses
+-----------
+
+Meta-losses for weighting composite loss functions.
+
+.. automodule:: neuralop.losses.meta_losses
+    :no-members:
+    :no-inherited-members:
+
+.. autosummary::
+    :toctree: generated
+    :template: class.rst
+
+    WeightedSumLoss
+    Relobralo
+    SoftAdapt
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+Differentiation
+---------------
+
+Numerical differentiation utilities:
+
+.. automodule:: neuralop.losses.differentiation
+    :no-members:
+    :no-inherited-members:
+
+.. autosummary::
+    :toctree: generated
+    :template: class.rst
+
+    FourierDiff
+    FiniteDiff
+
+.. autosummary::
+    :toctree: generated
+    :template: function.rst
+
+    non_uniform_fd
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+Spectral Projection
+-------------------
+
+Spectral projection utilities for enforcing physical constraints:
+
+.. automodule:: neuralop.layers.spectral_projection
+    :no-members:
+    :no-inherited-members:
+
+.. autosummary::
+    :toctree: generated
+    :template: function.rst
+
+    spectral_projection_divergence_free
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+.. raw:: html
+
+   <hr style="margin: 4em 0; border: none; border-top: 2px solid #e0e0e0;">
+
+====
 Data
-========
+====
+
 In `neuralop.data`, we provide APIs for standardizing PDE datasets (`.datasets`) and transforming raw data into model inputs (`.transforms`).
 
-We also ship a small dataset for testing:
+Datasets
+--------
+
+We ship a small dataset for testing:
 
 .. automodule:: neuralop.data.datasets
     :no-members:
@@ -405,7 +702,7 @@ We also ship a small dataset for testing:
 
     load_darcy_flow_small
 
-We provide downloadable datasets for Darcy-Flow, Navier-Stokes, and Car-CFD, as well as a general-purpose tensor dataset. 
+We provide downloadable datasets for Darcy-Flow, Navier-Stokes, and Car-CFD. 
 
 .. automodule:: neuralop.data.datasets.darcy
     :no-members:
@@ -417,6 +714,7 @@ We provide downloadable datasets for Darcy-Flow, Navier-Stokes, and Car-CFD, as 
 
     DarcyDataset
 
+
 .. automodule:: neuralop.data.datasets.navier_stokes
     :no-members:
     :no-inherited-members:
@@ -426,6 +724,7 @@ We provide downloadable datasets for Darcy-Flow, Navier-Stokes, and Car-CFD, as 
     :template: class.rst
 
     NavierStokesDataset
+
 
 .. automodule:: neuralop.data.datasets.car_cfd_dataset
     :no-members:
@@ -437,7 +736,9 @@ We provide downloadable datasets for Darcy-Flow, Navier-Stokes, and Car-CFD, as 
 
     CarCFDDataset
 
-.. automodule:: neuralop.data.datasets.tensor_dataset
+.. _burgers_dataset_api:
+
+.. automodule:: neuralop.data.datasets.burgers
     :no-members:
     :no-inherited-members:
 
@@ -445,7 +746,26 @@ We provide downloadable datasets for Darcy-Flow, Navier-Stokes, and Car-CFD, as 
     :toctree: generated
     :template: class.rst
 
-    TensorDataset
+    Burgers1dTimeDataset
+
+.. autosummary::
+    :toctree: generated
+    :template: function.rst
+
+    load_mini_burgers_1dtime
+
+
+.. note::
+    Additional datasets are available with optional dependencies:
+    
+    * **The Well Datasets**: Large-scale collection of diverse physics simulations
+      (requires `the_well` package)
+    * **Spherical Shallow Water Equations**: For spherical coordinate systems
+      (requires `torch_harmonics` package)
+    
+    These datasets are conditionally imported and may not be available
+    depending on your installation.
+
 
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
@@ -466,5 +786,47 @@ loss functions:
 
     DefaultDataProcessor
     MGPatchingDataProcessor
+    IncrementalDataProcessor
 
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+Normalizers
+-----------
+
+Data normalization utilities:
+
+.. automodule:: neuralop.data.transforms.normalizers
+    :no-members:
+    :no-inherited-members:
+
+.. autosummary::
+    :toctree: generated
+    :template: class.rst
+
+    UnitGaussianNormalizer
+    DictUnitGaussianNormalizer
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+.. raw:: html
+
+   <hr style="margin: 4em 0; border: none; border-top: 2px solid #e0e0e0;">
+
+=================
+Utility Functions
+=================
+
+.. automodule:: neuralop.utils
+    :no-members:
+    :no-inherited-members:
+
+.. autosummary::
+    :toctree: generated
+    :template: function.rst
+
+    count_model_params
+    count_tensor_params
+    spectrum_2d
+    compute_rank
+    compute_stable_rank
+    compute_explained_variance

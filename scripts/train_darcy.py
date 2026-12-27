@@ -1,6 +1,14 @@
+"""
+Training script for Darcy flow equation using neural operators.
+
+This script trains a neural operator on the 2D Darcy flow equation,
+which models fluid flow through porous media. The script supports
+distributed training and multi-grid patching for high-resolution data.
+"""
+
+from pathlib import Path
 import sys
 
-from configmypy import ConfigPipeline, YamlConfig, ArgparseConfig
 import torch
 
 from torch.utils.data import DataLoader, DistributedSampler
@@ -15,20 +23,17 @@ from neuralop.utils import get_wandb_api_key, count_model_params
 
 
 # Read the configuration
-config_name = "default"
-pipe = ConfigPipeline(
-    [
-        YamlConfig(
-            "./darcy_config.yaml", config_name="default", config_folder="../config"
-        ),
-        ArgparseConfig(infer_types=True, config_name=None, config_file=None),
-        YamlConfig(config_folder="../config"),
-    ]
-)
-config = pipe.read_conf()
-config_name = pipe.steps[-1].config_name
+from zencfg import make_config_from_cli
+import sys
 
-# Set-up distributed communication, if using
+sys.path.insert(0, "../")
+from config.darcy_config import Default
+
+
+config = make_config_from_cli(Default)
+config = config.to_dict()
+
+# Distributed training setup, if enabled
 device, is_logger = setup(config)
 
 # Set up WandB logging
@@ -41,18 +46,13 @@ if config.wandb.log and is_logger:
         wandb_name = "_".join(
             f"{var}"
             for var in [
-                config_name,
-                config.fno.n_layers,
-                config.fno.hidden_channels,
-                config.fno.n_modes_width,
-                config.fno.n_modes[0],
-                config.fno.factorization,
-                config.fno.rank,
-                config.patching.levels,
-                config.patching.padding,
+                config.model.model_arch,
+                config.model.n_layers,
+                config.model.n_modes,
+                config.model.hidden_channels,
             ]
         )
-    wandb_args =  dict(
+    wandb_args = dict(
         config=config,
         name=wandb_name,
         group=config.wandb.group,
@@ -67,13 +67,16 @@ if config.wandb.log and is_logger:
 # Make sure we only print information when needed
 config.verbose = config.verbose and is_logger
 
-# Print config to screen
+# Print configuration details
 if config.verbose and is_logger:
-    pipe.log()
+    print(f"##### CONFIG #####\n")
+    print(config)
     sys.stdout.flush()
 
-# Loading the Darcy flow dataset
+# Load the Darcy flow dataset
+data_root = Path(config.data.folder).expanduser()
 train_loader, test_loaders, data_processor = load_darcy_flow_small(
+    data_root=data_root,
     n_train=config.data.n_train,
     batch_size=config.data.batch_size,
     test_resolutions=config.data.test_resolutions,
@@ -82,35 +85,38 @@ train_loader, test_loaders, data_processor = load_darcy_flow_small(
     encode_input=False,
     encode_output=False,
 )
+# Model initialization
 model = get_model(config)
 
-# convert dataprocessor to an MGPatchingDataprocessor if patching levels > 0
+# convert dataprocessor to an MGPatchingDataProcessor if patching levels > 0
 if config.patching.levels > 0:
-    data_processor = MGPatchingDataProcessor(model=model,
-                                             in_normalizer=data_processor.in_normalizer,
-                                             out_normalizer=data_processor.out_normalizer,
-                                             padding_fraction=config.patching.padding,
-                                             stitching=config.patching.stitching,
-                                             levels=config.patching.levels,
-                                             use_distributed=config.distributed.use_distributed,
-                                             device=device)
+    data_processor = MGPatchingDataProcessor(
+        model=model,
+        in_normalizer=data_processor.in_normalizer,
+        out_normalizer=data_processor.out_normalizer,
+        padding_fraction=config.patching.padding,
+        stitching=config.patching.stitching,
+        levels=config.patching.levels,
+        use_distributed=config.distributed.use_distributed,
+        device=device,
+    )
 
-# Reconfigure DataLoaders to use a DistributedSampler 
-# if in distributed data parallel mode
+# Distributed data parallel setup
+# Reconfigure DataLoaders to use a DistributedSampler if in distributed mode
 if config.distributed.use_distributed:
     train_db = train_loader.dataset
     train_sampler = DistributedSampler(train_db, rank=get_local_rank())
-    train_loader = DataLoader(dataset=train_db,
-                              batch_size=config.data.batch_size,
-                              sampler=train_sampler)
-    for (res, loader), batch_size in zip(test_loaders.items(), config.data.test_batch_sizes):
-        
+    train_loader = DataLoader(
+        dataset=train_db, batch_size=config.data.batch_size, sampler=train_sampler
+    )
+    for (res, loader), batch_size in zip(
+        test_loaders.items(), config.data.test_batch_sizes
+    ):
         test_db = loader.dataset
         test_sampler = DistributedSampler(test_db, rank=get_local_rank())
-        test_loaders[res] = DataLoader(dataset=test_db,
-                              batch_size=batch_size,
-                              shuffle=False,
-                              sampler=test_sampler)
+        test_loaders[res] = DataLoader(
+            dataset=test_db, batch_size=batch_size, shuffle=False, sampler=test_sampler
+        )
 # Create the optimizer
 optimizer = AdamW(
     model.parameters(),
@@ -137,7 +143,7 @@ else:
     raise ValueError(f"Got scheduler={config.opt.scheduler}")
 
 
-# Creating the losses
+# Create the losses functions
 l2loss = LpLoss(d=2, p=2)
 h1loss = H1Loss(d=2)
 if config.opt.training_loss == "l2":
@@ -146,7 +152,7 @@ elif config.opt.training_loss == "h1":
     train_loss = h1loss
 else:
     raise ValueError(
-        f'Got training_loss={config.opt.training_loss} '
+        f"Got training_loss={config.opt.training_loss} "
         f'but expected one of ["l2", "h1"]'
     )
 eval_losses = {"h1": h1loss, "l2": l2loss}
@@ -166,15 +172,15 @@ trainer = Trainer(
     n_epochs=config.opt.n_epochs,
     device=device,
     data_processor=data_processor,
-    mixed_precision=config.opt.amp_autocast,
+    mixed_precision=config.opt.mixed_precision,
     wandb_log=config.wandb.log,
-    eval_interval=config.wandb.eval_interval,
+    eval_interval=config.opt.eval_interval,
     log_output=config.wandb.log_output,
     use_distributed=config.distributed.use_distributed,
     verbose=config.verbose and is_logger,
-              )
+)
 
-# Log parameter count
+# Log model parameter count
 if is_logger:
     n_params = count_model_params(model)
 
@@ -191,7 +197,7 @@ if is_logger:
         wandb.log(to_log, commit=False)
         wandb.watch(model)
 
-# Train the model
+# Start training process
 trainer.train(
     train_loader=train_loader,
     test_loaders=test_loaders,
@@ -202,5 +208,6 @@ trainer.train(
     eval_losses=eval_losses,
 )
 
+# Finalize WandB logging
 if config.wandb.log and is_logger:
     wandb.finish()
