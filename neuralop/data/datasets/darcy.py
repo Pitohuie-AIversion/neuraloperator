@@ -108,21 +108,21 @@ class DarcyDataset(PTDataset):
                 res in available_resolutions
             ), f"Error: resolution {res} not available"
 
-        # download darcy data from zenodo archive if passed
+        # PTDataset only reads training data at train_resolution. Bundled
+        # examples include extra test resolutions without their training files.
         if download:
-            files_to_download = []
-            already_downloaded_files = [x.name for x in root_dir.iterdir()]
-            for res in resolutions:
-                if (
-                    f"darcy_train_{res}.pt" not in already_downloaded_files
-                    or f"darcy_test_{res}.pt" not in already_downloaded_files
-                ):
-                    files_to_download.append(f"darcy_{res}.tgz")
-            download_from_zenodo_record(
-                record_id=zenodo_record_id,
-                root=root_dir,
-                files_to_download=files_to_download,
-            )
+            missing = {
+                res for res in test_resolutions
+                if not (root_dir / f"darcy_test_{res}.pt").is_file()
+            }
+            if not (root_dir / f"darcy_train_{train_resolution}.pt").is_file():
+                missing.add(train_resolution)
+            if missing:
+                download_from_zenodo_record(
+                    record_id=zenodo_record_id,
+                    root=root_dir,
+                    files_to_download=[f"darcy_{res}.tgz" for res in sorted(missing)],
+                )
 
         # once downloaded/if files already exist, init PTDataset
         super().__init__(

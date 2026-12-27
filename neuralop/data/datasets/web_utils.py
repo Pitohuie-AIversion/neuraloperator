@@ -153,10 +153,13 @@ def download_from_zenodo_record(
         return
     zenodo_api_url = "https://zenodo.org/api/records/"
     url = f"{zenodo_api_url}{record_id}"
-    resp = requests.get(url)
-    assert (
-        resp.status_code == 200
-    ), f"Error: request failed with status code {resp.status_code}"
+    # Keep the record URL and HTTP status in errors, including under python -O.
+    resp = requests.get(url, timeout=(10, 60))
+    if resp.status_code != 200:
+        raise requests.HTTPError(
+            f"Expected HTTP 200 for Zenodo record {url}, got {resp.status_code}",
+            response=resp,
+        )
     response_json = resp.json()
     for file_record in response_json["files"]:
         fname = file_record["key"]
